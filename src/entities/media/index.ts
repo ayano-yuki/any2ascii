@@ -1,4 +1,4 @@
-import type { FrameSource } from '../../entities/ascii/processor'
+import type { FrameSource } from '../../shared/lib/frame'
 
 export type Kind = 'image' | 'gif' | 'video' | 'camera'
 export type Sample = { source: FrameSource; time: number; duration: number }

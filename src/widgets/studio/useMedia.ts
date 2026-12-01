@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { loadDemo, openCamera, openFile } from '../../features/media/decoder'
-import type { Media } from '../../features/media/types'
+import { loadDemo, openCamera, openFile } from '../../features/media'
+import type { Media } from '../../entities/media'
 
 export function useMedia() {
   const [file, setFile] = useState<Media | null>(null)

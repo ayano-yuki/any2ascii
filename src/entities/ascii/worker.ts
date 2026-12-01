@@ -13,6 +13,7 @@ self.onmessage = ({ data }: MessageEvent<Job>) => {
     ctx.drawImage(bitmap, 0, 0, w, h)
     const frame = analyze(ctx.getImageData(0, 0, w, h).data, grid, settings)
     const transfer = [frame.indices.buffer]
+    if (frame.tones) transfer.push(frame.tones.buffer)
     if (frame.colors) transfer.push(frame.colors.buffer)
     self.postMessage({ id, frame }, { transfer })
   } catch (error) {

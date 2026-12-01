@@ -1,4 +1,4 @@
-import type { Media } from './types'
+import type { Media } from '../../entities/media'
 
 async function readImage(url: string, name: string, release: () => void): Promise<Media> {
   const image = new Image()

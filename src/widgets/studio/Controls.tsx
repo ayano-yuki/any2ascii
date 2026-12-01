@@ -1,6 +1,6 @@
 import { useRef, useState, type CSSProperties } from 'react'
 import { Aperture, Camera, Check, ChevronDown, FileImage, FolderOpen, Image as ImageIcon, Play, RotateCcw, SlidersHorizontal, Type, Upload, X } from 'lucide-react'
-import { defaults, modes, type Settings } from '../../entities/ascii/engine'
+import { defaults, modes, type Settings } from '../../entities/ascii'
 import { useMedia } from './useMedia'
 
 export type Translate = (english: string, japanese: string) => string

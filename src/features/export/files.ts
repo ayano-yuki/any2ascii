@@ -1,7 +1,5 @@
-import { linesOf, type AsciiFrame, type Settings } from '../../entities/ascii/engine'
-import { render, renderSvg } from '../../entities/ascii/renderer'
-import { processFrame } from '../../entities/ascii/processor'
-import type { Kind, Media } from '../media/types'
+import { linesOf, processFrame, render, renderSvg, type AsciiFrame, type Settings } from '../../entities/ascii'
+import type { Kind, Media } from '../../entities/media'
 
 export const formats = {
   image: ['PNG', 'SVG', 'TXT'], gif: ['GIF', 'WebM'],

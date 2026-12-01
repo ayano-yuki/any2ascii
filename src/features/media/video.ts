@@ -1,5 +1,5 @@
 import { Input, ALL_FORMATS, BlobSource, CanvasSink } from 'mediabunny'
-import type { Media } from './types'
+import type { Media } from '../../entities/media'
 
 function ready(video: HTMLVideoElement) {
   return new Promise<void>((resolve, reject) => {

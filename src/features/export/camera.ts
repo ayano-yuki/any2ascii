@@ -1,7 +1,5 @@
-import { processFrame } from '../../entities/ascii/processor'
-import type { Settings } from '../../entities/ascii/engine'
-import { render } from '../../entities/ascii/renderer'
-import type { Media } from '../media/types'
+import { processFrame, render, type Settings } from '../../entities/ascii'
+import type { Media } from '../../entities/media'
 
 export async function recordCamera(media: Media, settings: Settings, signal: AbortSignal, elapsed: (seconds: number) => void) {
   const canvas = document.createElement('canvas')

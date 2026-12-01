@@ -1,13 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import { processFrame } from '../../entities/ascii/processor'
-import type { AsciiFrame, Settings } from '../../entities/ascii/engine'
-import { render } from '../../entities/ascii/renderer'
-import type { Media } from '../../features/media/types'
+import { processFrame, render, type AsciiFrame, type Settings } from '../../entities/ascii'
+import type { Media } from '../../entities/media'
 
 export function usePreview(media: Media | null, settings: Settings, onError: (message: string) => void) {
   const ascii = useRef<HTMLCanvasElement>(null), original = useRef<HTMLCanvasElement>(null)
-  const lastFrame = useRef<AsciiFrame | null>(null)
-  const [frame, setFrame] = useState<AsciiFrame | null>(null)
+  const [output, setOutput] = useState<{ frame: AsciiFrame; media: Media; settings: Settings } | null>(null)
+  const frame = output?.media === media ? output.frame : null
+  const ready = !!frame && output?.settings === settings
   const [thumbnail, setThumbnail] = useState('')
   const [playing, setPlaying] = useState(true)
   const [time, setTime] = useState(0)
@@ -19,8 +18,7 @@ export function usePreview(media: Media | null, settings: Settings, onError: (me
     let active = true, timer = 0
     let previousSettings: Settings | null = null
     let previousTime = -1, previousTick = performance.now(), makeThumbnail = true
-    setFrame(null)
-    lastFrame.current = null
+    setOutput(null)
     setThumbnail('')
     setPlaying(true)
     setTime(0)
@@ -58,8 +56,7 @@ export function usePreview(media: Media | null, settings: Settings, onError: (me
             setThumbnail(thumb.toDataURL('image/png'))
             makeThumbnail = false
           }
-          lastFrame.current = result
-          setFrame(result)
+          setOutput({ frame: result, media: item, settings: options })
           setTime(t)
           previousSettings = options
           previousTime = t
@@ -79,5 +76,5 @@ export function usePreview(media: Media | null, settings: Settings, onError: (me
     cursor.current = Math.min(seconds, Math.max(0, (media?.duration ?? 0) - 0.00001))
     setTime(cursor.current)
   }
-  return { ascii, original, frame, lastFrame, thumbnail, time, seek, playing, setPlaying }
+  return { ascii, original, frame, ready, thumbnail, time, seek, playing, setPlaying }
 }

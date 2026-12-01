@@ -1,5 +1,5 @@
 import { decompressFrame, parseGIF, type ParsedFrame } from 'gifuct-js'
-import type { Media } from './types'
+import type { Media } from '../../entities/media'
 
 export async function readGif(file: File): Promise<Media> {
   const gif = parseGIF(await file.arrayBuffer())

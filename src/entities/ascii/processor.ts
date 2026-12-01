@@ -1,7 +1,7 @@
 import { analyze, gridFor, type AsciiFrame, type Settings } from './engine'
 import type { Job } from './worker'
+import type { FrameSource } from '../../shared/lib/frame'
 
-export type FrameSource = HTMLImageElement | HTMLVideoElement | HTMLCanvasElement | OffscreenCanvas
 const pending = new Map<number, { resolve: (value: AsciiFrame) => void; reject: (error: Error) => void }>()
 let worker: Worker | undefined
 let unavailable = false
@@ -35,6 +35,10 @@ export async function processFrame(source: FrameSource, width: number, height: n
     const activeWorker = getWorker()
     if (activeWorker) {
       const bitmap = await createImageBitmap(source)
+      if (activeWorker !== worker) {
+        bitmap.close()
+        throw new Error('Worker unavailable')
+      }
       const id = ++sequence
       return await new Promise<AsciiFrame>((resolve, reject) => {
         pending.set(id, { resolve, reject })

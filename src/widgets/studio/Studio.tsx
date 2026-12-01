@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { AlertCircle, BookOpen, Camera, Check, ChevronDown, Copy, Download, Expand, FileDown, FileImage, Grid2X2, Languages, LoaderCircle, Minimize, Pause, Play, Scan, ShieldCheck, Square, Terminal, X } from 'lucide-react'
-import { defaults, linesOf, type Settings } from '../../entities/ascii/engine'
-import { animation, download, formats, still, type Format } from '../../features/export/files'
-import { recordCamera } from '../../features/export/camera'
+import { defaults, linesOf, type Settings } from '../../entities/ascii'
+import { animation, download, formats, recordCamera, still, type Format } from '../../features/export'
 import { SourcePanel, SettingsPanel, type Translate } from './Controls'
 import { Guide } from './Guide'
 import { useMedia } from './useMedia'
@@ -60,9 +59,9 @@ export function Studio() {
     } catch { setExpanded(true) }
   }
   async function copyText() {
-    if (!preview.lastFrame.current) return
+    if (!preview.frame) return
     try {
-      const text = linesOf(preview.lastFrame.current).join('\n')
+      const text = linesOf(preview.frame).join('\n')
       if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(text)
       else {
         const area = document.createElement('textarea')
@@ -77,8 +76,8 @@ export function Studio() {
     } catch { input.setError(t('Clipboard access is unavailable in this browser.', 'このブラウザではクリップボードに書き込めません。')) }
   }
   async function save() {
-    const frame = preview.lastFrame.current
-    if (!media || !frame || abort.current) return
+    const frame = preview.frame
+    if (!media || !frame || !preview.ready || abort.current) return
     const control = new AbortController()
     abort.current = control
     const isRecording = media.kind === 'camera' && selectedFormat === 'WebM'
@@ -142,19 +141,19 @@ export function Studio() {
               {!showCanvas && <div className="empty-state">{input.loading || media ? <LoaderCircle className="spin" /> : input.tab === 'file' ? <FileImage /> : <Camera />}
                 <strong>{input.loading || media ? t('Preparing preview…', 'プレビューを準備中…') : input.tab === 'file' ? t('Choose a file to preview', 'ファイルを選択してください') : t('Camera is off', 'カメラは停止中です')}</strong>
                 {!input.loading && !media && <button className="text-action" onClick={input.tab === 'file' ? input.demo : input.startCamera}>{input.tab === 'file' ? t('Open sample image', 'サンプル画像を開く') : t('Start camera', 'カメラを開始')}</button>}</div>}
-              {showCanvas && <span className="canvas-mode"><span className="little-cross">+</span>{view === 'ascii' ? settings.mode : t('Original', '元の画像')}</span>}
+              {showCanvas && <span className="canvas-mode">{view === 'ascii' ? settings.mode : t('Original', '元の画像')}</span>}
             </div>
             {media && media.duration > 0 && <div className="playbar"><button disabled={!!job} className="icon-button" onClick={() => preview.setPlaying(!preview.playing)} aria-label={preview.playing ? t('Pause', '一時停止') : t('Play', '再生')}>{preview.playing ? <Pause size={15} /> : <Play size={15} />}</button>
               <input type="range" aria-label={t('Playback position', '再生位置')} disabled={!!job} min={0} max={media.duration} step={0.01} value={preview.time} onChange={e => preview.seek(+e.target.value)} /><small>{clock(preview.time)} / {clock(media.duration)}</small></div>}
             <div className="preview-status"><div><span className={'status-dot' + (showCanvas ? '' : ' idle')} /><span>{showCanvas ? t('Rendered', '描画済み') : t('Waiting', '待機中')}</span>{preview.frame && <><i /> <span className="dimension">{preview.frame.columns} × {preview.frame.rows} {t('chars', '文字')}</span></>}</div>
-              <button disabled={!showCanvas} className="copy-button" onClick={copyText}><Copy size={14} />{t('Copy text', 'テキストをコピー')}</button>
+              <button disabled={!preview.ready} className="copy-button" onClick={copyText}><Copy size={14} />{t('Copy text', 'テキストをコピー')}</button>
             </div>
           </section>
           <section className="panel export-panel">
             <div className="export-heading"><span className="export-icon"><FileDown size={20} /></span><div><h2>{t('Export', '書き出し')}</h2><small>{job === 'record' ? t('Recording', '録画中') + ' ' + clock(progress) : job ? t('Encoding', '処理中') + ' ' + Math.round(progress * 100) + '%' : t('Save your ASCII artwork', 'ASCIIアートを保存')}</small></div></div>
             <div className="export-actions"><div className="select-wrap export-select"><select aria-label={t('Export format', '出力形式')} disabled={!!job || !showCanvas} value={selectedFormat} onChange={e => setFormat(e.target.value as Format)}>{allowed.map(f => <option key={f}>{f}</option>)}</select><ChevronDown size={14} /></div>
               {job ? <button className="download-button" onClick={() => abort.current?.abort()}><Square size={15} />{job === 'record' ? t('Stop & save', '停止して保存') : t('Cancel', 'キャンセル')}</button> :
-                <button className="download-button" disabled={!showCanvas || input.loading} onClick={save}>{media?.kind === 'camera' && selectedFormat === 'WebM' ? <Camera size={17} /> : <Download size={17} />}{media?.kind === 'camera' && selectedFormat === 'WebM' ? t('Record', '録画') : t('Download', 'ダウンロード')}</button>}
+                <button className="download-button" disabled={!preview.ready || input.loading} onClick={save}>{media?.kind === 'camera' && selectedFormat === 'WebM' ? <Camera size={17} /> : <Download size={17} />}{media?.kind === 'camera' && selectedFormat === 'WebM' ? t('Record', '録画') : t('Download', 'ダウンロード')}</button>}
             </div>
           </section>
         </div>
