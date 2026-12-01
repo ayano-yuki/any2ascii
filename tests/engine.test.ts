@@ -39,3 +39,28 @@ test('cell geometry accounts for aspect ratio and extreme source dimensions', ()
   assert.deepEqual(gridFor(1500, 900, 150), { columns: 150, rows: 50 })
   assert.deepEqual(gridFor(1, 30000, 150), { columns: 1, rows: 400 })
 })
+test('saturated blue gets a visible glyph and retains its hue', () => {
+  const blue = new Uint8ClampedArray(32)
+  for (let p = 0; p < blue.length; p += 4) blue.set([5, 15, 240, 255], p)
+  const one = { columns: 1, rows: 1 }
+  const original = analyze(blue, one, defaults)
+  assert.ok(original.indices[0] > original.glyphs.length / 2)
+  assert.deepEqual([...original.colors!], [5, 15, 240])
+  const gray = analyze(blue, one, { ...defaults, saturation: 0 })
+  assert.equal(new Set(gray.colors).size, 1)
+  assert.deepEqual(gray.indices, original.indices)
+  const boosted = analyze(blue, one, { ...defaults, saturation: 2 })
+  assert.deepEqual([...boosted.colors!], [0, 1, 255])
+})
+test('source color can be switched independently of the Braille glyphs', () => {
+  const one = { columns: 1, rows: 1 }
+  const orange = new Uint8ClampedArray(32)
+  for (let p = 0; p < orange.length; p += 4) orange.set([250, 134, 20, 255], p)
+  for (const mode of ['Braille', 'Block', 'Edge ASCII', 'Binary', 'Custom'] as const) {
+    const full = analyze(orange, one, { ...defaults, mode, sourceColors: true })
+    const ink = analyze(orange, one, { ...defaults, mode, sourceColors: false })
+    assert.deepEqual([...full.colors!], [250, 134, 20])
+    assert.equal(ink.colors, undefined)
+    assert.deepEqual(ink.indices, full.indices)
+  }
+})

@@ -11,7 +11,8 @@ export function render(frame: AsciiFrame, canvas: HTMLCanvasElement, ink: string
     ctx.fillRect(0, 0, width, height)
   }
   ctx.fillStyle = ink
-  ctx.font = frame.tones ? 'bold 20px monospace' : '16px monospace'
+  const bold = !!(frame.tones || frame.colors)
+  ctx.font = bold ? 'bold 20px monospace' : '16px monospace'
   ctx.textBaseline = 'alphabetic'
   if (!frame.colors && !frame.tones && frame.glyphs.every(glyph => /^[ -~]$/.test(glyph))) {
     ctx.save()
@@ -25,7 +26,7 @@ export function render(frame: AsciiFrame, canvas: HTMLCanvasElement, ink: string
     if (glyph === ' ') continue
     if (frame.tones) ctx.globalAlpha = frame.tones[i] / 255
     if (frame.colors) ctx.fillStyle = colorAt(frame.colors, i)
-    ctx.fillText(glyph, (i % frame.columns) * CELL_WIDTH, Math.floor(i / frame.columns) * CELL_HEIGHT + (frame.tones ? 15 : 14), CELL_WIDTH)
+    ctx.fillText(glyph, (i % frame.columns) * CELL_WIDTH, Math.floor(i / frame.columns) * CELL_HEIGHT + (bold ? 15 : 14), CELL_WIDTH)
   }
   ctx.globalAlpha = 1
 }
@@ -38,13 +39,14 @@ const escapeXml = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, 
 
 export function renderSvg(frame: AsciiFrame, ink: string) {
   const width = frame.columns * CELL_WIDTH, height = frame.rows * CELL_HEIGHT
-  const parts = [`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><rect width="100%" height="100%" fill="${BACKGROUND}"/><g font-family="monospace" font-size="${frame.tones ? 20 : 16}" font-weight="${frame.tones ? 700 : 400}" fill="${ink}" xml:space="preserve">`]
+  const bold = !!(frame.tones || frame.colors)
+  const parts = [`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><rect width="100%" height="100%" fill="${BACKGROUND}"/><g font-family="monospace" font-size="${bold ? 20 : 16}" font-weight="${bold ? 700 : 400}" fill="${ink}" xml:space="preserve">`]
   for (let i = 0; i < frame.indices.length; i++) {
     const glyph = frame.glyphs[frame.indices[i]]
     if (glyph === ' ') continue
     const opacity = frame.tones ? ` opacity="${(frame.tones[i] / 255).toFixed(3)}"` : ''
     const fill = frame.colors ? ` fill="${colorAt(frame.colors, i)}"` : ''
-    parts.push(`<text x="${i % frame.columns * CELL_WIDTH}" y="${Math.floor(i / frame.columns) * CELL_HEIGHT + (frame.tones ? 15 : 14)}" textLength="${CELL_WIDTH}" lengthAdjust="spacingAndGlyphs"${fill}${opacity}>${escapeXml(glyph)}</text>`)
+    parts.push(`<text x="${i % frame.columns * CELL_WIDTH}" y="${Math.floor(i / frame.columns) * CELL_HEIGHT + (bold ? 15 : 14)}" textLength="${CELL_WIDTH}" lengthAdjust="spacingAndGlyphs"${fill}${opacity}>${escapeXml(glyph)}</text>`)
   }
   return parts.join('') + '</g></svg>'
 }

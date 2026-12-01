@@ -5,16 +5,18 @@ export type Settings = {
   columns: number
   contrast: number
   inverted: boolean
+  sourceColors: boolean
+  saturation: number
   ink: string
   characters: string
 }
 export const defaults: Settings = {
-  mode: 'Classic ASCII', columns: 170, contrast: 1, inverted: false,
-  ink: '#b9f584', characters: ' .あいうえお愛',
+  mode: 'Color ASCII', columns: 180, contrast: 1, inverted: false,
+  sourceColors: true, saturation: 1, ink: '#e9e9ed', characters: ' .あいうえお愛',
 }
 export const CELL_WIDTH = 10
 export const CELL_HEIGHT = 18
-export const BACKGROUND = '#0c100d'
+export const BACKGROUND = '#09090b'
 export type Grid = { columns: number; rows: number }
 export type AsciiFrame = Grid & {
   glyphs: string[]
@@ -51,13 +53,22 @@ function characterSet(settings: Settings) {
   }
 }
 
+export function usesSourceColors(settings: Settings) {
+  if (settings.mode === 'Color ASCII') return true
+  return settings.mode !== 'Classic ASCII' && settings.sourceColors
+}
+
+function saturate(channel: number, gray: number, amount: number) {
+  return Math.round(Math.min(255, Math.max(0, gray + (channel - gray) * amount)))
+}
+
 /** All decoders supply RGBA samples at two by four pixels per character cell. */
 export function analyze(pixels: Uint8ClampedArray, grid: Grid, settings: Settings): AsciiFrame {
   const { columns, rows } = grid
   const glyphs = characterSet(settings)
   const indices = new Uint16Array(rows * columns)
   const tones = settings.mode === 'Classic ASCII' ? new Uint8Array(indices.length) : undefined
-  const colors = settings.mode === 'Color ASCII' ? new Uint8Array(indices.length * 3) : undefined
+  const colors = usesSourceColors(settings) ? new Uint8Array(indices.length * 3) : undefined
   const tone = (value: number) => {
     const adjusted = Math.max(0, Math.min(1, (value - 0.5) * settings.contrast + 0.5))
     return settings.inverted ? 1 - adjusted : adjusted
@@ -78,12 +89,22 @@ export function analyze(pixels: Uint8ClampedArray, grid: Grid, settings: Setting
         if (tone(luminance) >= thresholds[n]) mask |= bit[n]
       }
     }
-    const luminance = tone((r * 0.2126 + g * 0.7152 + b * 0.0722) / 2040)
-    const density = tones ? Math.pow(luminance, 0.68) : luminance
+    r /= 8
+    g /= 8
+    b /= 8
+    const gray = r * 0.2126 + g * 0.7152 + b * 0.0722
+    const luminance = tone(gray / 255)
+    // Chroma-rich blues and reds need sufficient glyph coverage to remain visible.
+    const value = settings.mode === 'Color ASCII' ? tone((gray + Math.max(r, g, b)) / 510) : luminance
+    const density = tones || settings.mode === 'Color ASCII' ? Math.pow(value, 0.68) : value
     indices[i] = settings.mode === 'Braille' ? mask : Math.round(density * (glyphs.length - 1))
     if (tones) tones[i] = Math.round(255 * Math.min(1, 0.12 + luminance * 1.15))
     if (levels) levels[i] = luminance
-    if (colors) colors.set([r / 8, g / 8, b / 8], i * 3)
+    if (colors) {
+      colors[i * 3] = saturate(r, gray, settings.saturation)
+      colors[i * 3 + 1] = saturate(g, gray, settings.saturation)
+      colors[i * 3 + 2] = saturate(b, gray, settings.saturation)
+    }
   }
   if (levels) {
     for (let i = 0; i < indices.length; i++) {
