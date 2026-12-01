@@ -1,3 +1,4 @@
+import { samples, sampleUrl, type Demo } from './samples'
 import type { Media } from '../../entities/media'
 
 async function readImage(url: string, name: string, release: () => void): Promise<Media> {
@@ -8,8 +9,7 @@ async function readImage(url: string, name: string, release: () => void): Promis
   return { name, kind: 'image', width: image.naturalWidth, height: image.naturalHeight, duration: 0, at: () => image, dispose: release }
 }
 
-export const sampleName = 'marble-bust.webp'
-export const loadDemo = () => readImage(import.meta.env.BASE_URL + 'samples/' + sampleName, sampleName, () => {})
+export const loadDemo = (demo: Demo = samples[0]) => readImage(sampleUrl(demo), demo.file, () => {})
 
 export async function openFile(file: File): Promise<Media> {
   const ext = file.name.split('.').pop()?.toLowerCase() ?? ''

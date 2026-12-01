@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { loadDemo, openCamera, openFile } from '../../features/media'
+import { loadDemo, openCamera, openFile, samples, type Demo } from '../../features/media'
 import type { Media } from '../../entities/media'
 
 export function useMedia() {
   const [file, setFile] = useState<Media | null>(null)
+  const [fileSample, setFileSample] = useState<Demo | null>(null)
   const [camera, setCamera] = useState<Media | null>(null)
   const [tab, setTab] = useState<'file' | 'camera'>('file')
   const [loading, setLoading] = useState(false)
@@ -11,7 +12,7 @@ export function useMedia() {
   const generation = useRef(0)
   const fileRef = useRef<Media | null>(null), cameraRef = useRef<Media | null>(null)
 
-  async function load(factory: () => Promise<Media>, destination: 'file' | 'camera') {
+  async function load(factory: () => Promise<Media>, destination: 'file' | 'camera', sample: Demo | null = null) {
     const id = ++generation.current
     setError('')
     setLoading(true)
@@ -22,6 +23,7 @@ export function useMedia() {
         fileRef.current?.dispose()
         fileRef.current = next
         setFile(next)
+        setFileSample(sample)
       } else {
         cameraRef.current?.dispose()
         cameraRef.current = next
@@ -33,7 +35,7 @@ export function useMedia() {
   }
 
   useEffect(() => {
-    void load(loadDemo, 'file')
+    void load(loadDemo, 'file', samples[0])
     return () => { generation.current++; fileRef.current?.dispose(); cameraRef.current?.dispose() }
   }, [])
 
@@ -45,6 +47,7 @@ export function useMedia() {
       fileRef.current?.dispose()
       fileRef.current = null
       setFile(null)
+      setFileSample(null)
     } else {
       cameraRef.current?.dispose()
       cameraRef.current = null
@@ -63,7 +66,15 @@ export function useMedia() {
 
   return {
     media: tab === 'file' ? file : camera, tab, changeTab, loading, error, setError, clear,
-    upload: (source: File) => load(() => openFile(source), 'file'),
-    demo: () => load(loadDemo, 'file'), startCamera: () => load(openCamera, 'camera'),
+    sample: tab === 'file' ? fileSample : null,
+    upload(source: File) {
+      changeTab('file')
+      return load(() => openFile(source), 'file')
+    },
+    demo(sample: Demo = samples[0]) {
+      changeTab('file')
+      return load(() => loadDemo(sample), 'file', sample)
+    },
+    startCamera: () => load(openCamera, 'camera'),
   }
 }
