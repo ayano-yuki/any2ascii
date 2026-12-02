@@ -12,7 +12,7 @@ export type Settings = {
 }
 export const defaults: Settings = {
   mode: 'Color ASCII', columns: 180, contrast: 1, inverted: false,
-  sourceColors: true, saturation: 1, ink: '#e9e9ed', characters: ' .あいうえお愛',
+  sourceColors: true, saturation: 1, ink: '#e9e9ed', characters: ' .:-=+*#%@',
 }
 export const CELL_WIDTH = 10
 export const CELL_HEIGHT = 18

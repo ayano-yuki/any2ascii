@@ -7,7 +7,6 @@ export function usePreview(media: Media | null, settings: Settings, onError: (me
   const [output, setOutput] = useState<{ frame: AsciiFrame; media: Media; settings: Settings } | null>(null)
   const frame = output?.media === media ? output.frame : null
   const ready = !!frame && output?.settings === settings
-  const [thumbnail, setThumbnail] = useState('')
   const [playing, setPlaying] = useState(true)
   const [time, setTime] = useState(0)
   const cursor = useRef(0)
@@ -17,9 +16,8 @@ export function usePreview(media: Media | null, settings: Settings, onError: (me
   useEffect(() => {
     let active = true, timer = 0
     let previousSettings: Settings | null = null
-    let previousTime = -1, previousTick = performance.now(), makeThumbnail = true
+    let previousTime = -1, previousTick = performance.now()
     setOutput(null)
-    setThumbnail('')
     setPlaying(true)
     setTime(0)
     cursor.current = 0
@@ -47,15 +45,6 @@ export function usePreview(media: Media | null, settings: Settings, onError: (me
             ctx.clearRect(0, 0, w, h)
             ctx.drawImage(source, 0, 0, w, h)
           }
-          if (makeThumbnail) {
-            const thumb = document.createElement('canvas')
-            thumb.width = 88
-            thumb.height = 88
-            const size = Math.min(item.width, item.height)
-            thumb.getContext('2d')!.drawImage(source, (item.width - size) / 2, (item.height - size) / 2, size, size, 0, 0, 88, 88)
-            setThumbnail(thumb.toDataURL('image/png'))
-            makeThumbnail = false
-          }
           setOutput({ frame: result, media: item, settings: options })
           setTime(t)
           previousSettings = options
@@ -76,5 +65,5 @@ export function usePreview(media: Media | null, settings: Settings, onError: (me
     cursor.current = Math.min(seconds, Math.max(0, (media?.duration ?? 0) - 0.00001))
     setTime(cursor.current)
   }
-  return { ascii, original, frame, ready, thumbnail, time, seek, playing, setPlaying }
+  return { ascii, original, frame, ready, time, seek, playing, setPlaying }
 }
