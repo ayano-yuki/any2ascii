@@ -4,7 +4,7 @@ import type { Media } from '../../entities/media'
 
 export function usePreview(media: Media | null, settings: Settings, onError: (message: string) => void) {
   const ascii = useRef<HTMLCanvasElement>(null), original = useRef<HTMLCanvasElement>(null)
-  const [output, setOutput] = useState<{ frame: AsciiFrame; media: Media; settings: Settings } | null>(null)
+  const [output, setOutput] = useState<{ frame: AsciiFrame; media: Media; settings: Settings; imageUrl?: string } | null>(null)
   const frame = output?.media === media ? output.frame : null
   const ready = !!frame && output?.settings === settings
   const [playing, setPlaying] = useState(true)
@@ -23,6 +23,8 @@ export function usePreview(media: Media | null, settings: Settings, onError: (me
     cursor.current = 0
     if (!media) return
     const item = media
+    const capture = item.kind === 'camera' ? document.createElement('canvas') : null
+    if (capture) { capture.width = item.width; capture.height = item.height }
     async function tick() {
       const now = performance.now()
       const { settings: options, playing: play } = controls.current
@@ -31,21 +33,26 @@ export function usePreview(media: Media | null, settings: Settings, onError: (me
       const t = cursor.current
       if (previousSettings !== options || t !== previousTime || item.kind === 'camera') {
         try {
-          const source = await item.at(t)
+          const decoded = await item.at(t)
           if (!active) return
+          // A live video can advance while the worker is analyzing the frame.
+          if (capture) capture.getContext('2d')!.drawImage(decoded, 0, 0, item.width, item.height)
+          const source = capture ?? decoded
           const result = await processFrame(source, item.width, item.height, options)
           if (!active) return
           if (ascii.current) render(result, ascii.current, options.ink, true)
           const canvas = original.current
-          if (canvas) {
-            const scale = Math.min(1, 1280 / Math.max(item.width, item.height))
-            const w = Math.max(1, Math.round(item.width * scale)), h = Math.max(1, Math.round(item.height * scale))
-            if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h }
+          const imageUrl = source instanceof HTMLImageElement ? source.src : undefined
+          if (canvas && !imageUrl && (t !== previousTime || capture)) {
+            if (canvas.width !== item.width || canvas.height !== item.height) {
+              canvas.width = item.width
+              canvas.height = item.height
+            }
             const ctx = canvas.getContext('2d')!
-            ctx.clearRect(0, 0, w, h)
-            ctx.drawImage(source, 0, 0, w, h)
+            ctx.clearRect(0, 0, canvas.width, canvas.height)
+            ctx.drawImage(source, 0, 0, canvas.width, canvas.height)
           }
-          setOutput({ frame: result, media: item, settings: options })
+          setOutput({ frame: result, media: item, settings: options, imageUrl })
           setTime(t)
           previousSettings = options
           previousTime = t
@@ -65,5 +72,5 @@ export function usePreview(media: Media | null, settings: Settings, onError: (me
     cursor.current = Math.min(seconds, Math.max(0, (media?.duration ?? 0) - 0.00001))
     setTime(cursor.current)
   }
-  return { ascii, original, frame, ready, time, seek, playing, setPlaying }
+  return { ascii, original, imageUrl: output?.media === media ? output.imageUrl : undefined, frame, ready, time, seek, playing, setPlaying }
 }

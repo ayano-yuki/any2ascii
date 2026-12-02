@@ -69,10 +69,13 @@ export function Preview({ media, preview, camera, busy, loading, openFile, start
     </div>
     <div className="viewport-container">
       <div className="viewport" ref={viewport}>
-        <div className="mat" style={{ minWidth: show ? Math.ceil(width * scale) + padding : 0, minHeight: show ? Math.ceil(height * scale) + padding : 0 }}>
+        <div className="mat" style={{ minWidth: show && zoom !== 'fit' ? Math.ceil(width * scale) + padding : 0, minHeight: show && zoom !== 'fit' ? Math.ceil(height * scale) + padding : 0 }}>
           <div className="artboard" hidden={!show} style={{ width: width * scale, height: height * scale, '--split': split + '%' } as CSSProperties}>
             <canvas ref={preview.ascii} hidden={view === 'original'} aria-label="ASCII artwork" />
-            <canvas ref={preview.original} className={compare ? 'clipped' : ''} hidden={view === 'ascii'} aria-label="Original media" />
+            <div className={'original-layer' + (compare ? ' clipped' : '')} hidden={view === 'ascii'} aria-label="Original media" role="img">
+              {preview.imageUrl && <img src={preview.imageUrl} alt="" draggable={false} />}
+              <canvas ref={preview.original} hidden={!!preview.imageUrl} />
+            </div>
             {compare && <>
               <span className="split-line" aria-hidden="true"><span><ChevronLeft size={12} /><ChevronRight size={12} /></span></span>
               <input type="range" className="comparison-range" aria-label="Comparison divider" aria-valuetext={split + '% original'} min={0} max={100} value={split} onChange={e => setSplit(+e.target.value)} />
